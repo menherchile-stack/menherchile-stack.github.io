@@ -1,0 +1,1 @@
+const e={1:.5,2:.6,3:.7,4:.8,5:.9},c={1:{name:"Recuperación",color:"#3b82f6"},2:{name:"Aeróbico base",color:"#22c55e"},3:{name:"Aeróbico umbral",color:"#eab308"},4:{name:"Umbral anaeróbico",color:"#f97316"},5:{name:"Máximo",color:"#ef4444"}};function a(o,n){const r=o/n;return r>=e[5]?5:r>=e[4]?4:r>=e[3]?3:r>=e[2]?2:r>=e[1]?1:0}export{c as Z,e as a,a as c};
