@@ -1,7 +1,7 @@
 /* RODEN2 DEMO · accesos rápidos de la PWA. El paquete público solo contiene un bloque CIFRADO (AES-GCM, PBKDF2);
    sin el código de dispositivo, que solo tiene el propietario, no revela nada. Se activa una vez por dispositivo. */
 (function () {
-  var BLOQUE = '{"s":"k6BhkrUg0EqG6TJTFdkMYQ==","v":"G/4gvKpCZDNkn9jf","i":250000,"c":"368/WJfhLLSrOb2y0Yhw3dwDQstvRfA5tUQf4/6GRmvn5PKMWI/nvzmz5nV/oaEvh/+f1qRh54GuL2yEmZe/ZN4MNHTln/XavdcQ9cxRABdCglnJtkrHoo1kUnQPXlnPR2VvxZgUJwHsQc+T9vB9bSTarOMODZsqnRcwcVWQXf95ezZoWQ1MmfyucbkKqDSUCjd57NIoSdMUz/NT7lHTiqEdlVme0dpx5fNed+w18X8NJZpIYSLSZ20Ro8T+dYz4qFRL8gNh6bDzd+VDyLhluWaaLWmrh8kwpCtALCaxnmsOv6ioB6SgFT9Tm1spy+bzVeALn9WV1U3oKbOAGvkDlAzlbIkF7eBpQgwo14WGOvM="}';
+  var BLOQUE = '{"s":"+cIKbAHtPgFWjIH/uoDf7Q==","v":"ZAo2xIkAh2VWk86R","i":250000,"c":"7XNEdEzuI7vWotA3KpO7oLe6gkZkAU1+V0zsM8weg5dz8GwODjqwfY8sRrfyi3Sgwo/3AobkMPq+bntNgrLdyC1j4+gt2acSaSudKLeDEPG0XBNYLSmAdCPODqAxOpXP+ErKRRq1zGFRaiFRB8Svch7spsYWkarwh46LDKrIzn8XSwu341/veRCUzDa4S98p7xqPjxlTmAOlgXSAwJAvInsm5Rd0Z2+DFxhXzXCmQU0l5rEPzJv+FQMrE703vSnNUO1UmHYgAIBSDeaY2tgcWQJSNbQvwp4C8sD/s3tNExQqOTLOxSiZSrraR9hbpvrvAMnhLjh/0OgurQ9FLW5RL6GZN7ZO5AcuqTJpZWtRb34="}';
   var CLAVE = 'r2demo_accesos';
   var ETQ = { socio: 'Entrar como socio', profesor: 'Entrar como profesor', propietario: 'Entrar como propietario' };
   function b64(s) { var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
