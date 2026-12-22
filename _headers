@@ -1,0 +1,16 @@
+# SA-002 · Cabeceras de seguridad para Cloudflare Pages (cada regla suma sus cabeceras a las demás que coincidan,
+# por eso hay UNA SOLA regla /*: la guía de instalación (/instalar/) y la App comparten política, con los hashes de
+# sus bloques inline; cualquier edición de esos bloques exige recalcular el hash (lo verifica src/lib/csp.test.ts).
+# FASE A · SOLO OBSERVACIÓN (Report-Only): no bloquea nada. Pasar a «Content-Security-Policy» tras 7 días sin violaciones propias.
+# PLANTILLA: el build (vite.config.ts) la convierte en dist/_headers sustituyendo el marcador de origen de Supabase por el origen EXACTO del proyecto Supabase de ese entorno (VITE_SUPABASE_URL).
+# Reversión: quitar el plugin «roden2-csp-headers» de vite.config.ts (o la línea) y volver a desplegar; o «Rollback» al despliegue anterior en Cloudflare Pages.
+# Cabeceras aplicadas (no solo observación): HSTS, nosniff, sin marcos, referrer acotado, permisos del navegador cerrados.
+# COOP «allow-popups» para no romper el regreso del pago (Webpay) ni los enlaces externos.
+/*
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'sha256-/7G/tqfUrae3QR007LQDrnyjnZMoWkBJ6+Yv5tPihcg='; style-src 'self'; style-src-elem 'self' 'sha256-fPZeodEaIx7+0LONJYhIS0oX1OFButB0whuJclqjWtA=' 'sha256-L69UVzcOjlfix2AVHzaFvlzlQcr8JLwZEPARfGHNQaw='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://icuatjbwfasakaxloyff.supabase.co; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self' https://*.transbank.cl; frame-ancestors 'none'

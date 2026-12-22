@@ -15,6 +15,28 @@
 
 const DESTINO_POR_DEFECTO = '/avisos';
 
+/* SA-021 · Destinos de navegación. Copia de src/lib/destinoSeguro.ts (el SW no importa módulos de la App;
+   las pruebas de ambos comparten corpus). Solo rutas internas, limpias y sin ambigüedad. */
+function rutaInternaSegura(url) {
+  if (typeof url !== 'string' || url.length === 0 || url.length > 2048) return null;
+  if (/[\u0000-\u0020\u007f-\u009f\u2028\u2029\\]/.test(url)) return null;
+  if (url[0] !== '/' || url[1] === '/') return null;
+  let actual = url;
+  for (let i = 0; i < 3; i += 1) {
+    let siguiente;
+    try { siguiente = decodeURIComponent(actual); } catch (e) { return null; }
+    if (siguiente === actual) break;
+    actual = siguiente;
+    if (/[\u0000-\u001f\u007f-\u009f\u2028\u2029\\]/.test(actual) || actual.indexOf('//') === 0) return null;
+  }
+  try {
+    const u = new URL(url, 'https://interno.invalid');
+    if (u.origin !== 'https://interno.invalid' || u.pathname.indexOf('//') === 0) return null;
+  } catch (e) { return null; }
+  return url;
+}
+
+
 /* Toma el control cuanto antes: sin esto, la primera instalación no recibiría
    pushes hasta que se cerraran todas las pestañas de la PWA. */
 self.addEventListener('install', (evento) => {
@@ -29,7 +51,45 @@ self.addEventListener('activate', (evento) => {
    El payload viaja cifrado extremo a extremo (RFC 8291) y lo descifra el
    navegador antes de entregárnoslo. Aun así solo contiene lo justo para pintar
    la notificación: nunca RUT, correo, pulsaciones ni métricas. */
+/* SA-027 · ¿Hay una persona con sesión en este dispositivo? La App lo anota en IndexedDB al entrar y al salir.
+   Sin la marca (teléfono que nunca la escribió, IndexedDB no disponible) se asume que sí: igual que antes. */
+function hayPersonaConSesion() {
+  return new Promise((resolve) => {
+    try {
+      if (typeof indexedDB === 'undefined' || !indexedDB) { resolve(true); return; }
+      const req = indexedDB.open('roden2-push', 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains('pendiente')) req.result.createObjectStore('pendiente');
+      };
+      req.onsuccess = () => {
+        const db = req.result;
+        try {
+          const lectura = db.transaction('pendiente', 'readonly').objectStore('pendiente').get('sesion');
+          lectura.onsuccess = () => { const v = lectura.result; db.close(); resolve(!(v && v.activa === false)); };
+          lectura.onerror = () => { db.close(); resolve(true); };
+        } catch (e) { db.close(); resolve(true); }
+      };
+      req.onerror = () => resolve(true);
+      req.onblocked = () => resolve(true);
+    } catch (e) { resolve(true); }
+  });
+}
+
 self.addEventListener('push', (evento) => {
+  evento.waitUntil(hayPersonaConSesion().then((hay) => (hay ? mostrarPush(evento) : mostrarSinSesion())));
+});
+
+/* Un aviso llegó cuando nadie tiene sesión aquí: es de la cuenta anterior. Se muestra algo neutro (el sistema
+   exige mostrar una notificación) y NUNCA su contenido ni se confirma su entrega. */
+function mostrarSinSesion() {
+  return self.registration.showNotification('RODEN2', {
+    body: 'Inicia sesión para ver tus avisos.',
+    icon: '/icons/icon-192.png', badge: '/icons/icon-192.png',
+    tag: 'roden2-sin-sesion', renotify: false, data: { url: '/login', popup_id: null, subscription_id: null },
+  });
+}
+
+function mostrarPush(evento) {
   let datos = {};
   try { datos = evento.data ? evento.data.json() : {}; } catch { datos = {}; }
 
@@ -39,8 +99,7 @@ self.addEventListener('push', (evento) => {
 
   /* Los avisos de reservas (CRM) no son comunicaciones de Monitor: traen su propia
      dirección y etiqueta. Solo se aceptan rutas internas. */
-  const propia = typeof datos.url === 'string' && datos.url.startsWith('/') && !datos.url.startsWith('//')
-    ? datos.url : null;
+  const propia = rutaInternaSegura(datos.url);
   const url = popupId ? `${DESTINO_POR_DEFECTO}?popup=${encodeURIComponent(popupId)}`
                       : (propia || DESTINO_POR_DEFECTO);
 
@@ -58,11 +117,9 @@ self.addEventListener('push', (evento) => {
 
   /* showNotification es obligatorio: los navegadores penalizan —y iOS revoca—
      a quien recibe un push y no muestra nada. */
-  evento.waitUntil(
-    self.registration.showNotification(titulo, opciones)
-      .then(() => confirmarEntrega(datos))
-  );
-});
+  return self.registration.showNotification(titulo, opciones)
+    .then(() => confirmarEntrega(datos));
+}
 
 /* Avisa a la nube de que este dispositivo mostró la notificación. Es la única
    evidencia real de ENTREGA: que el servicio de push aceptara el mensaje no
@@ -147,7 +204,7 @@ function guardarRecado(popupId) {
 self.addEventListener('notificationclick', (evento) => {
   evento.notification.close();
   const datos = evento.notification.data || {};
-  const destino = datos.url || DESTINO_POR_DEFECTO;
+  const destino = rutaInternaSegura(datos.url) || DESTINO_POR_DEFECTO;
   const popupId = datos.popup_id || null;
 
   evento.waitUntil((async () => {

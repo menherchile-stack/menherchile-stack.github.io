@@ -1,1 +1,0 @@
-import{j as s}from"./index-BEMEpxdH.js";function r({title:e,subtitle:t}){return s.jsxs("div",{className:"state",children:[s.jsx("p",{className:"state-title",children:e}),t&&s.jsx("p",{className:"state-subtitle",children:t})]})}export{r as E};
